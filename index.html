@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070708">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<title>AORM Cut</title>
+<meta name="claude:search" content="AORM Cut is a dark graphite-themed browser video editor with a preview monitor, multi-track timeline (video/image, text, audio), inspector panel and MP4 export. Drag, trim, split, snap and zoom clips, apply filters and text overlays, and switch between 16:9, 9:16 and 1:1. Similar to a lightweight Premiere or CapCut.">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="rotateMsg"><div class="ph"></div><h2>Rotate your phone</h2><p>Video Editor Studio works in landscape mode only. Turn your phone sideways to continue.</p></div>
+<div id="app">
+  <header id="topbar">
+    <div class="tb-left">
+      <span class="brand-mark" title="AORM Cut"><img src="logo.png" alt="AORM Cut" width="30" height="30"></span><span class="brand-name">AORM <b>CUT</b></span>
+      <button id="btnLeft" class="icon-btn compact-only" title="Media, text and filters"><span data-icon="plus" data-size="15"></span>Media</button>
+      <button id="btnInsp" class="icon-btn compact-only" title="Edit selected clip"><span data-icon="sliders" data-size="15"></span>Edit</button>
+      <input id="projTitle" class="title-input" spellcheck="false" maxlength="60" aria-label="Project title" value="Untitled Project" placeholder="Project name">
+    </div>
+    <div class="tb-center">
+      <button id="btnUndo" class="icon-btn" title="Undo (Ctrl+Z)"><span data-icon="undo" data-size="15"></span><span class="lbl">Undo</span></button>
+      <button id="btnRedo" class="icon-btn" title="Redo (Ctrl+Shift+Z)"><span data-icon="redo" data-size="15"></span><span class="lbl">Redo</span></button>
+      <div class="seg" id="aspectSeg" role="group" aria-label="Aspect ratio">
+        <button class="seg-btn" data-aspect="16:9">16:9</button>
+        <button class="seg-btn" data-aspect="9:16">9:16</button>
+        <button class="seg-btn" data-aspect="1:1">1:1</button>
+      </div>
+    </div>
+    <div class="tb-right">
+      <div class="menu-wrap">
+        <button id="btnMenu" class="icon-btn" title="Project menu" aria-label="Project menu"><span data-icon="more" data-size="16"></span></button>
+        <div id="projMenu" class="menu" hidden>
+          <button data-act="new">Clear timeline (new project)</button>
+        </div>
+      </div>
+      <button id="btnExport" class="btn-primary"><span data-icon="download" data-size="15"></span>Export MP4</button>
+    </div>
+  </header>
+
+  <main id="workspace">
+    <aside id="leftPanel" class="panel"></aside>
+
+    <section id="previewPane" class="pane">
+      <div class="pane-title">Preview</div>
+      <div id="stage"><div id="canvasWrap"><canvas id="previewCanvas" width="1280" height="720"></canvas></div>
+        <div id="emptyState" class="empty-cta"><button id="btnBigAdd" class="btn-primary big"><span data-icon="upload" data-size="20"></span>Add video, image or audio</button><p>or just drop your files anywhere on this page</p></div></div>
+      <div id="scrubRow"><div id="scrub" class="scrub" role="slider" aria-label="Playhead position"><div id="scrubFill"></div><div id="scrubThumb"></div></div></div>
+      <div id="transport">
+        <div class="tp-left"><span id="tcCurrent" class="timecode">00:00:00:00</span><span class="tc-sep">/</span><span id="tcTotal" class="timecode dim">00:00:00:00</span></div>
+        <div class="tp-center">
+          <button id="btnStart" class="tp-btn" title="Go to start (Home)"><span data-icon="skipback" data-size="16"></span></button>
+          <button id="btnPlay" class="tp-btn play" title="Play / Pause (Space)"><span data-icon="play" data-size="20"></span></button>
+          <button id="btnEnd" class="tp-btn" title="Go to end (End)"><span data-icon="skipfwd" data-size="16"></span></button>
+        </div>
+        <div class="tp-right"><button id="btnVol" title="Mute monitor"><span data-icon="volume" data-size="17"></span></button><input id="volRange" type="range" min="0" max="100" value="100" aria-label="Monitor volume"></div>
+      </div>
+    </section>
+
+    <aside id="inspector" class="panel"><div class="pane-title">Inspector</div><div id="inspectorBody"></div></aside>
+
+    <section id="timeline"></section>
+  </main>
+</div>
+
+<div id="exModal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="exTitle">
+    <div class="modal-head"><h2 id="exTitle">Export MP4</h2><button id="exClose" class="icon-btn" aria-label="Close"><span data-icon="x" data-size="15"></span></button></div>
+    <div class="modal-body">
+      <div id="exSettings" style="display:grid;gap:12px">
+        <label>File name <input id="exName" type="text" maxlength="60"></label>
+        <label>Resolution <select id="exRes"><option value="480">480p (small)</option><option value="720" selected>720p (HD)</option><option value="1080">1080p (Full HD)</option></select></label>
+        <label>Frame rate <select id="exFps"><option value="24">24 fps</option><option value="30" selected>30 fps</option><option value="60">60 fps</option></select></label>
+        <label>Quality <select id="exQual"><option value="0.05">Small file</option><option value="0.09" selected>Balanced</option><option value="0.16">High quality</option></select></label>
+        <div id="exInfo" class="hint">Checking encoder support…</div>
+      </div>
+      <div id="exProgress" hidden>
+        <div class="progress"><div id="exBar"></div></div>
+        <div class="progress-meta"><span id="exPct">0%</span><span id="exStatus">Starting…</span></div>
+      </div>
+      <div id="exDone" class="okmsg" hidden></div>
+      <div id="exError" class="error" hidden></div>
+    </div>
+    <div class="modal-foot">
+      <button id="exCancel" class="btn">Cancel</button>
+      <a id="exDownload" class="btn-primary" download="video.mp4" hidden>Download MP4</a>
+      <button id="exStart" class="btn-primary">Start Export</button>
+    </div>
+  </div>
+</div>
+<div id="toasts"></div>
+<input id="fileInput" type="file" accept="video/*,image/*,audio/*" multiple hidden>
+
+<script src="vendor/mp4-muxer.js"></script>
+<script src="js/util.js"></script>
+<script src="js/store.js"></script>
+<script src="js/media.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/playback.js"></script>
+<script src="js/timeline.js"></script>
+<script src="js/inspector.js"></script>
+<script src="js/panels.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

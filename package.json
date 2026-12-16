@@ -1,0 +1,1 @@
+{"name":"video-editor-studio","version":"1.0.0","private":true,"scripts":{"start":"npx serve ."}}
