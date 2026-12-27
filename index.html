@@ -51,7 +51,8 @@ svg{display:block;flex:none}
 .menu-wrap{position:relative}
 .menu{position:absolute;right:0;top:36px;z-index:50;min-width:190px;background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:4px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
 .menu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:6px}
-.menu button:hover{background:var(--panel3)}
+.menu button:hover,.menu a:hover{background:var(--panel3)}
+.menu a{display:block;padding:8px 10px;border-radius:6px;color:inherit;text-decoration:none}
 
 /* workspace */
 #workspace{display:grid;grid-template-columns:272px minmax(0,1fr) 292px;grid-template-rows:minmax(0,1fr) minmax(290px,38%);min-height:0}
@@ -299,6 +300,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
         <button id="btnMenu" class="icon-btn" title="Project menu" aria-label="Project menu"><span data-icon="more" data-size="16"></span></button>
         <div id="projMenu" class="menu" hidden>
           <button data-act="new">Clear timeline (new project)</button>
+          <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>
         </div>
       </div>
       <button id="btnExport" class="btn-primary"><span data-icon="download" data-size="15"></span>Export MP4</button>
@@ -311,7 +313,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <section id="previewPane" class="pane">
       <div class="pane-title">Preview</div>
       <div id="stage"><div id="canvasWrap"><canvas id="previewCanvas" width="1280" height="720"></canvas></div>
-        <div id="emptyState" class="empty-cta"><button id="btnBigAdd" class="btn-primary big"><span data-icon="upload" data-size="20"></span>Add video, image or audio</button><p>or just drop your files anywhere on this page</p></div></div>
+        <div id="emptyState" class="empty-cta"><button id="btnBigAdd" class="btn-primary big"><span data-icon="upload" data-size="20"></span>Add video, image or audio</button><p>or just drop your files anywhere on this page</p><p>Your files stay on this device. <a href="privacy.html" target="_blank" rel="noopener" style="color:inherit">Privacy</a></p></div></div>
       <div id="scrubRow"><div id="scrub" class="scrub" role="slider" aria-label="Playhead position"><div id="scrubFill"></div><div id="scrubThumb"></div></div></div>
       <div id="transport">
         <div class="tp-left"><span id="tcCurrent" class="timecode">00:00:00:00</span><span class="tc-sep">/</span><span id="tcTotal" class="timecode dim">00:00:00:00</span></div>
