@@ -11,20 +11,20 @@
   /* ---------- build ---------- */
   function build() {
     root = document.getElementById('timeline'); root.innerHTML = '';
-    const btn = (icon, label, title, onclick) => h('button', { class: 'tl-btn', title, 'aria-label': title, onclick },
+    const btn = (icon, label, cmd, onclick) => h('button', { class: 'tl-btn', 'data-cmd': cmd, onclick: onclick || (() => VE.keys.run(cmd)) },
       h('span', { html: VE.icon(icon, 15) }), label ? h('span', { class: 'lbl' }, label) : null);
-    btnSnap = btn('magnet', 'Snap', 'Toggle snapping', toggleSnap);
-    btnLayer = btn('layers', 'Add layer', 'Add a video/image layer (up to 7)', () => { if (!ST.addLayer()) VE.toast('Maximum of ' + ST.MAX_LAYERS + ' layers', 'warn'); });
+    btnSnap = btn('magnet', 'Snap', 'snap', toggleSnap);
+    btnLayer = btn('layers', 'Add layer', 'addLayer');
     zoomLabel = h('span', { class: 'tl-zoom' });
     const toolbar = h('div', { class: 'tl-toolbar' },
       h('div', { class: 'tl-group' },
-        btn('scissors', 'Split', 'Split at playhead (S)', doSplit),
-        btn('trash', 'Delete', 'Delete selected clip (Delete)', doDelete),
+        btn('scissors', 'Split', 'split', doSplit), btn('trimstart', '', 'trimStart'), btn('trimend', '', 'trimEnd'),
+        h('span', { class: 'tl-sep' }), btn('copy', '', 'copy'), btn('paste', '', 'paste'), btn('duplicate', '', 'duplicate'),
+        btn('trash', 'Delete', 'delete', doDelete),
         h('span', { class: 'tl-sep' }), btnLayer, btnSnap),
       h('div', { class: 'tl-group' },
-        btn('zoomout', '', 'Zoom out (-)', () => zoomBy(1 / 1.4)), zoomLabel,
-        btn('zoomin', '', 'Zoom in (+)', () => zoomBy(1.4)),
-        btn('fit', 'Fit', 'Fit project to window', fit)));
+        btn('zoomout', '', 'zoomOut'), zoomLabel, btn('zoomin', '', 'zoomIn'), btn('fit', 'Fit', 'fit', fit),
+        h('span', { class: 'tl-sep' }), btn('keyboard', '', 'keys')));
 
     headsEl = h('div', { class: 'tl-heads' });
     lanesEl = h('div', { class: 'tl-lanes' });

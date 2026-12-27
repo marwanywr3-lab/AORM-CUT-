@@ -70,7 +70,7 @@
     document.addEventListener('click', () => { $('projMenu').hidden = true; });
     $('projMenu').addEventListener('click', (e) => {
       const act = e.target.dataset && e.target.dataset.act; if (!act) return;
-      VE.playback.pause(); if (act === 'new') VE.media.newBlank();
+      VE.playback.pause(); if (act === 'new') VE.media.newBlank(); if (act === 'keys') VE.keys.open();
     });
     $('fileInput').addEventListener('change', async (e) => { const files = e.target.files; if (files && files.length) await VE.media.importAndAdd(files); e.target.value = ''; });
 
@@ -80,23 +80,9 @@
     updateTop(); updateTransport(); updateVolume();
     VE.audio.setVolume(S.volume);
 
-    document.addEventListener('keydown', (e) => {
-      if (VE.exporter.isOpen() || isTextEntry(e.target)) return;
-      const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
-      if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? ST.redo() : ST.undo(); }
-      else if (mod && k === 'y') { e.preventDefault(); ST.redo(); }
-      else if (mod) return;
-      else if (e.key === ' ') { e.preventDefault(); VE.playback.toggle(); }
-      else if (k === 's') VE.timeline.doSplit();
-      else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); VE.timeline.doDelete(); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); VE.playback.step(e.shiftKey ? -ST.FPS : -1); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); VE.playback.step(e.shiftKey ? ST.FPS : 1); }
-      else if (e.key === 'Home') { VE.playback.seek(0); }
-      else if (e.key === 'End') { VE.playback.seek(ST.duration()); }
-      else if (e.key === '+' || e.key === '=') VE.timeline.zoomBy(1.4);
-      else if (e.key === '-' || e.key === '_') VE.timeline.zoomBy(1 / 1.4);
-    });
-    document.addEventListener('keyup', (e) => { if (e.key === ' ' && !isTextEntry(e.target)) e.preventDefault(); });
+    VE.keys.init();
+    document.addEventListener('keydown', (e) => { if (!VE.exporter.isOpen()) VE.keys.onKey(e, isTextEntry(e.target)); });
+    document.addEventListener('keyup', (e) => { if (e.key === ' ' && !isTextEntry(e.target) && !VE.keys.isOpen() && !VE.exporter.isOpen()) e.preventDefault(); });
     window.addEventListener('pagehide', ST.save);
     document.addEventListener('visibilitychange', () => { if (document.hidden) ST.save(); });
     window.addEventListener('dragover', (e) => e.preventDefault());

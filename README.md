@@ -13,10 +13,10 @@ A fast, dark-themed browser video editor. No build step, no dependencies to inst
 - Export MP4 with progress and cancel: WebCodecs + mp4-muxer (vendor/mp4-muxer.js); falls back to MediaRecorder
 
 ## Structure
-index.html, css/styles.css, js/{util,store,media,renderer,audio,playback,timeline,inspector,panels,export,app}.js, vendor/mp4-muxer.js
+index.html, css/styles.css, js/{util,store,media,renderer,audio,playback,timeline,inspector,panels,export,shortcuts,app}.js, vendor/mp4-muxer.js
 
 ## Shortcuts
-Space play/pause, S split, Delete remove, Left/Right step a frame, Ctrl+Z / Ctrl+Shift+Z undo/redo, + / - zoom
+Press `?` in the editor for the full list. Every shortcut can be changed there, and changes are saved in the browser (localStorage `ves.keys.v1`). Shortcuts follow the physical key, so they work with an Arabic keyboard layout too. The commands and their default keys are in `COMMANDS` in shortcuts.js.
 
 To use @ffmpeg/ffmpeg instead, add a backend next to runWebCodecs() in js/export.js.
 

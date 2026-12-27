@@ -77,10 +77,8 @@
         h('span', {}, 'Aspect'), h('span', {}, p.aspect), h('span', {}, 'Canvas'), h('span', {}, d.w + ' × ' + d.h),
         h('span', {}, 'Clips'), h('span', {}, String(p.clips.length)), h('span', {}, 'Length'), h('span', {}, VE.fmtDur(ST.duration()))),
       h('div', { class: 'sec-h', style: { marginTop: '16px' } }, h('span', {}, 'Shortcuts')),
-      h('div', { class: 'keys' },
-        h('kbd', {}, 'Space'), h('span', {}, 'Play / pause'), h('kbd', {}, 'S'), h('span', {}, 'Split at playhead'),
-        h('kbd', {}, 'Del'), h('span', {}, 'Delete clip'), h('kbd', {}, '← →'), h('span', {}, 'Step one frame'),
-        h('kbd', {}, 'Ctrl Z'), h('span', {}, 'Undo / Redo (+Shift)'), h('kbd', {}, '+  −'), h('span', {}, 'Zoom timeline')));
+      h('div', { class: 'keys' }, [['play', 'Play / pause'], ['split', 'Split at playhead'], ['trimStart', 'Trim start'], ['trimEnd', 'Trim end'], ['copy', 'Copy clip'], ['paste', 'Paste'], ['delete', 'Delete clip'], ['undo', 'Undo'], ['redo', 'Redo']].map(([id, t]) => { const k = VE.keys.hint(id); return k ? [h('kbd', {}, k), h('span', {}, t)] : null; })),
+      h('button', { class: 'btn', style: { marginTop: '14px', width: '100%' }, onclick: () => VE.keys.open() }, h('span', { html: VE.icon('keyboard', 15) }), 'All shortcuts'));
   }
 
   function buildFor(c) {
@@ -144,7 +142,8 @@
     body = document.getElementById('inspectorBody');
     VE.bus.on('selection', () => { if (!S.selection) { lastEmpty.v = false; } refresh(); });
     VE.bus.on('project', refresh);
+    VE.bus.on('keys', refresh);
     refresh();
   }
-  VE.inspector = { init, applyPreset };
+  VE.inspector = { init, applyPreset, commit };
 })();
