@@ -2,11 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070708">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>AORM Cut</title>
+<title>AORM Cut — Browser Video Editor | محرر فيديو في المتصفح</title>
+<meta name="description" content="AORM Cut is a free browser video editor: multi-track timeline, image slideshows with per-image durations, ripple close-gap editing, Arabic RTL interface, captions, markers, projects saved in your browser, and MP4 export. Files never leave your device.">
+<link rel="canonical" href="https://aorm-cut.marwanbarbood.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AORM Cut — Browser Video Editor">
+<meta property="og:description" content="Edit video in your browser. Timeline, image durations, ripple editing, Arabic UI, MP4 export. Files stay on your device.">
+<meta property="og:url" content="https://aorm-cut.marwanbarbood.com/">
+<meta property="og:image" content="https://aorm-cut.marwanbarbood.com/icon-512.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="AORM Cut is a dark graphite-themed browser video editor with a preview monitor, multi-track timeline (video/image, text, audio), inspector panel and MP4 export. Drag, trim, split, snap and zoom clips, apply filters and text overlays, and switch between 16:9, 9:16 and 1:1. Similar to a lightweight Premiere or CapCut.">
 <style>:root{
   --bg:#070708; --panel:#0f0f11; --panel2:#161618; --panel3:#1e1e22; --line:#232327; --line2:#35353b;
@@ -252,7 +260,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #rotateMsg .ph{width:54px;height:90px;border:4px solid var(--accent);border-radius:12px;animation:rot 2.4s ease-in-out infinite}
 #rotateMsg h2{margin:0;font-size:20px}#rotateMsg p{margin:0;color:var(--muted);max-width:280px;line-height:1.5}
 @keyframes rot{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
-@media (orientation:portrait) and (pointer:coarse) and (max-width:900px){#rotateMsg{display:flex}#app{display:none}}
+@media (orientation:portrait) and (pointer:coarse) and (max-width:900px){#rotateMsg{display:none}#app{display:grid}}
 @media (hover:none){.m-add,.m-lay,.m-del{display:grid}.m-del{right:59px}}
 @media (pointer:coarse){.clip-handle{width:18px}.tl-ph-grip{left:-12px;width:24px;height:24px}.mini{padding:6px}.tl-btn{height:32px}.chip{padding:6px 12px}}
 @media (max-height:520px),(max-width:1000px){
@@ -2489,6 +2497,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
   function undo() { if (!past.length) return; future.push(snapshot()); restore(past.pop()); lastKey = null; changed(); }
   function redo() { if (!future.length) return; past.push(snapshot()); restore(future.pop()); lastKey = null; changed(); }
   const canUndo = () => past.length > 0;
+  const clearHistory = () => { past = []; future = []; lastKey = null; };
   const canRedo = () => future.length > 0;
 
   function select(id) { if (state.selection === id) return; state.selection = id; VE.bus.emit('selection'); }
@@ -2574,7 +2583,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
   VE.store = {
     state, ASPECTS, trackList, VISUAL, MAX_LAYERS, isVisual, addLayer, removeTopLayer, overlayTarget, MIN_DUR, FPS, makeClip, defaultFilter, defaultText, presetFilter,
     getClip, getMedia, clipsOf, duration, dims, srcLen, mutate, endGesture, undo, redo, canUndo, canRedo,
-    select, setPlayhead, findFreeStart, resolveOverlap, addClip, removeClip, splitAtPlayhead,
+    select, setPlayhead, clearHistory, findFreeStart, resolveOverlap, addClip, removeClip, splitAtPlayhead,
     setAspect, setTitle, addMedia, replaceClips, load, save, saveSoon,
   };
 })();
@@ -2920,6 +2929,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     mono: '"SF Mono", Menlo, Consolas, "Courier New", monospace',
     display: 'Impact, "Arial Black", Haettenschweiler, sans-serif',
     rounded: '"Trebuchet MS", "Segoe UI", sans-serif',
+    arabic: '"Noto Kufi Arabic", "IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif',
   };
   const boxes = {};
 
@@ -3470,12 +3480,16 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
         const minS = Math.max(0, prev ? prev.start + prev.dur : 0, finite ? o.start - o.in / o.speed : -Infinity);
         s = VE.round(VE.clamp(s, minS, o.start + o.dur - ST.MIN_DUR), 4);
         const d = s - o.start;
-        ST.mutate((p) => { const cc = p.clips.find((x) => x.id === id); if (!cc) return; cc.start = s; cc.dur = VE.round(o.dur - d, 4); if (finite) cc.in = VE.round(Math.max(0, o.in + d * o.speed), 4); }, key);
+        ST.mutate((p) => { const cc = p.clips.find((x) => x.id === id); if (!cc) return;
+          if (window.__aormRipple && d > 0) { cc.start = o.start; cc.dur = VE.round(o.dur - d, 4); if (finite) cc.in = VE.round(Math.max(0, o.in + d * o.speed), 4);
+            p.clips.forEach((x) => { if (x.track === o.track && x.id !== id && x.start >= o.start + o.dur - 1e-4) x.start = VE.round(Math.max(o.start + cc.dur, x.start - d), 4); }); }
+          else { cc.start = s; cc.dur = VE.round(o.dur - d, 4); if (finite) cc.in = VE.round(Math.max(0, o.in + d * o.speed), 4); } }, key);
       } else {
         let en = o.start + o.dur + dt; const sn = snapEdges([en], id); en += sn.shift; snapAt = sn.at;
         const maxE = Math.min(next ? next.start : Infinity, finite ? o.start + (len - o.in) / o.speed : Infinity);
-        en = VE.clamp(en, o.start + ST.MIN_DUR, maxE);
-        ST.mutate((p) => { const cc = p.clips.find((x) => x.id === id); if (cc) cc.dur = VE.round(en - o.start, 4); }, key);
+        en = VE.clamp(en, o.start + ST.MIN_DUR, window.__aormRipple ? (finite ? o.start + (len - o.in) / o.speed : Infinity) : maxE);
+        ST.mutate((p) => { const cc = p.clips.find((x) => x.id === id); if (!cc) return; const nd = VE.round(en - o.start, 4), delta = nd - o.dur; cc.dur = nd;
+          if (window.__aormRipple && delta) p.clips.forEach((x) => { if (x.track === o.track && x.id !== id && x.start >= o.start + o.dur - 1e-4) x.start = VE.round(Math.max(o.start + nd, x.start + delta), 4); }); }, key);
       }
       showSnap(snapAt);
     };
@@ -3542,7 +3556,10 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
         const old = c.speed; c.speed = val;
         if (isFinite(ST.srcLen(c))) {
           const span = c.dur * old, nxt = ST.clipsOf(c.track).find((x) => x.id !== id && x.start >= c.start + 1e-6);
-          let nd = span / val; if (nxt) nd = Math.min(nd, nxt.start - c.start);
+          let nd = span / val;
+          if (window.__aormRipple) { const delta = Math.max(ST.MIN_DUR, nd) - c.dur, end = c.start + c.dur;
+            p.clips.forEach((x) => { if (x.track === c.track && x.id !== id && x.start >= end - 1e-4) x.start = VE.round(Math.max(c.start + Math.max(ST.MIN_DUR, nd), x.start + delta), 4); }); }
+          else if (nxt) nd = Math.min(nd, nxt.start - c.start);
           c.dur = VE.round(Math.max(ST.MIN_DUR, nd), 4);
         }
         return;
@@ -3620,7 +3637,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       ta.addEventListener('input', () => commit('text.content', ta.value));
       refreshers.push((cc) => { if (document.activeElement !== ta) ta.value = cc.text.content; });
       frag.push(section('Text', null, ta,
-        select('Font', 'text.font', [['sans', 'Sans'], ['serif', 'Serif'], ['mono', 'Monospace'], ['display', 'Display'], ['rounded', 'Rounded']]),
+        select('Font', 'text.font', [['sans', 'Sans'], ['arabic', 'Arabic / عربي'], ['serif', 'Serif'], ['mono', 'Monospace'], ['display', 'Display'], ['rounded', 'Rounded']]),
         slider('Size', 'text.size', 12, 300, 1, '', 80),
         select('Weight', 'text.weight', [['400', 'Regular'], ['600', 'Semibold'], ['700', 'Bold'], ['800', 'Extra bold']]),
         h('div', { class: 'row' }, h('label', {}, 'Color'), (() => { const i = color('', 'text.color'); return i.lastChild; })(), toggle('Background', 'text.bg'), toggle('Shadow', 'text.shadow')),
@@ -4163,6 +4180,18 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     ['save', 'Project', 'Save in this browser', ['Mod+KeyS'], () => { ST.save(); VE.toast('Saved in this browser'); }],
     ['export', 'Project', 'Export MP4', ['Mod+KeyM', 'Mod+KeyE'], () => VE.exporter.open()],
     ['new', 'Project', 'Clear timeline (new project)', [], () => { PB.pause(); VE.media.newBlank(); }],
+    ['rippleToggle', 'Timeline', 'Close gap automatically on / off', ['KeyR'], () => VE.enhance && VE.enhance.toggleRipple()],
+    ['marker', 'Timeline', 'Add marker at playhead', ['KeyG'], () => VE.enhance && VE.enhance.addMarker()],
+    ['nextMarker', 'Timeline', 'Go to next marker', ['Shift+KeyG'], () => VE.enhance && VE.enhance.jumpMarker(1)],
+    ['prevMarker', 'Timeline', 'Go to previous marker', ['Alt+KeyG'], () => VE.enhance && VE.enhance.jumpMarker(-1)],
+    ['imgDurAll', 'Clip', 'Image durations (one / all)', ['Alt+KeyI'], () => VE.enhance && VE.enhance.promptAllImages()],
+    ['normalize', 'Clip', 'Normalize clip volumes', ['Alt+KeyN'], () => VE.enhance && VE.enhance.normalizeAudio()],
+    ['safeZone', 'Project', 'Cycle safe-zone overlay', ['Shift+KeyS'], () => VE.enhance && VE.enhance.cycleSafe()],
+    ['projects', 'Project', 'Projects library', ['Mod+KeyO'], () => VE.enhance && VE.enhance.openProjects()],
+    ['tools', 'Project', 'Tools panel', ['Mod+Shift+KeyP'], () => VE.enhance && VE.enhance.openTools()],
+    ['saveProject', 'Project', 'Save project in browser', ['Mod+Shift+KeyS'], () => VE.enhance && VE.enhance.saveProject()],
+    ['exportProject', 'Project', 'Export project backup file', ['Mod+Shift+KeyE'], () => VE.enhance && VE.enhance.exportProject()],
+    ['lang', 'Project', 'Arabic / English interface', ['Alt+KeyL'], () => VE.enhance && VE.enhance.toggleLang()],
     ['keys', 'Project', 'Keyboard shortcuts', ['Shift+Slash', 'Mod+Alt+KeyK'], () => open()],
   ].map((c) => ({ id: c[0], group: c[1], name: c[2], def: c[3], run: c[4], rep: !!c[5] }));
   const byId = {}; COMMANDS.forEach((c) => { byId[c.id] = c; });
@@ -4364,6 +4393,548 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     VE.playback.requestRender();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+<script>/* enhance.js — projects library, image durations, ripple, Arabic UI, captions, markers, safe zones (single source: index.html) */
+(function () {
+  'use strict';
+  const VE = window.VE, S = VE.store.state, ST = VE.store, h = VE.h;
+  const $ = (id) => document.getElementById(id);
+  const LS = { projects: 'aorm.projects.v1', current: 'aorm.currentProject.v1', lang: 'aorm.lang.v1', ripple: 'aorm.ripple.v1', imgDur: 'aorm.imageDur.v1', safe: 'aorm.safeZone.v1' };
+  const get = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { VE.toast('Browser storage is full — export a project backup', 'warn'); } };
+  VE.escapeHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  if (VE.renderer && VE.renderer.FONTS) VE.renderer.FONTS.arabic = '"Noto Kufi Arabic","IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
+
+  let lang = get(LS.lang, 'en') === 'ar' ? 'ar' : 'en';
+  let ripple = get(LS.ripple, true) !== false;
+  window.__aormRipple = ripple;
+  let imgDur = VE.clamp(+get(LS.imgDur, 3) || 3, 0.2, 60);
+  let safeZone = get(LS.safe, 'off');
+  const T = (en, ar) => lang === 'ar' ? ar : en;
+
+  /* ---------- ripple delete (wraps store.removeClip; cut/delete both use it) ---------- */
+  const origRemove = ST.removeClip;
+  ST.removeClip = function (id) {
+    const c = ST.getClip(id);
+    if (!c || !ripple) return origRemove(id);
+    ST.mutate((p) => {
+      p.clips = p.clips.filter((x) => x.id !== id);
+      p.clips.forEach((x) => { if (x.track === c.track && x.start >= c.start + c.dur - 1e-4) x.start = VE.round(Math.max(c.start, x.start - c.dur), 4); });
+    });
+  };
+  function setRipple(v) { ripple = !!v; window.__aormRipple = ripple; set(LS.ripple, ripple); syncTools(); VE.toast(T('Ripple close-gap ', 'إغلاق الفراغ ') + (ripple ? T('on', 'مفعّل') : T('off', 'مطفأ'))); }
+
+  /* shift following clips on a track by delta (keeps gaps/adjacency) */
+  function shiftAfter(p, track, fromStart, delta, skipId) {
+    p.clips.forEach((x) => { if (x.track === track && x.id !== skipId && x.start >= fromStart - 1e-4) x.start = VE.round(Math.max(0, x.start + delta), 4); });
+  }
+  const isImageClip = (c) => { const m = ST.getMedia(c.mediaId); return m && m.kind === 'image'; };
+
+  /* ---------- image durations: one / all ---------- */
+  function setImageDuration(clipId, dur) {
+    dur = VE.clamp(+dur || imgDur, 0.2, 120);
+    const c = ST.getClip(clipId); if (!c || !isImageClip(c)) { VE.toast(T('Select an image clip first', 'اختر مقطع صورة أولًا'), 'warn'); return false; }
+    const delta = dur - c.dur, end = c.start + c.dur;
+    ST.mutate((p) => { const x = p.clips.find((y) => y.id === clipId); x.dur = VE.round(dur, 4); if (ripple) shiftAfter(p, x.track, end, delta, x.id); });
+    VE.toast(T('Image duration ', 'مدة الصورة ') + dur + 's'); return true;
+  }
+  function setAllImageDurations(dur) {
+    dur = VE.clamp(+dur || imgDur, 0.2, 120); imgDur = dur; set(LS.imgDur, dur);
+    const imgs = S.project.clips.filter(isImageClip);
+    if (!imgs.length) { VE.toast(T('No image clips on the timeline', 'لا توجد صور في الخط الزمني'), 'warn'); return 0; }
+    ST.mutate((p) => {
+      const tracks = [...new Set(imgs.map((c) => c.track))];
+      tracks.forEach((track) => {
+        let shift = 0;
+        p.clips.filter((x) => x.track === track).sort((a, b) => a.start - b.start).forEach((x) => {
+          x.start = VE.round(Math.max(0, x.start + shift), 4);
+          const m = p.media.find((mm) => mm.id === x.mediaId);
+          if (m && m.kind === 'image') { shift += dur - x.dur; x.dur = VE.round(dur, 4); }
+        });
+      });
+    });
+    VE.toast(imgs.length + T(' images set to ', ' صورة صارت مدتها ') + dur + 's'); return imgs.length;
+  }
+  /* new image imports get the chosen default duration */
+  const origImportAndAdd = VE.media.importAndAdd;
+  VE.media.importAndAdd = async function (files) {
+    const before = new Set(S.project.clips.map((c) => c.id));
+    const r = await origImportAndAdd(files);
+    const fresh = S.project.clips.filter((c) => !before.has(c.id) && isImageClip(c)).sort((a, b) => a.start - b.start);
+    if (fresh.length) {
+      ST.mutate((p) => {
+        let shift = 0; const track = fresh[0].track, from = fresh[0].start;
+        p.clips.filter((x) => x.track === track && x.start >= from - 1e-4).sort((a, b) => a.start - b.start).forEach((x) => {
+          x.start = VE.round(x.start + shift, 4);
+          if (fresh.some((f) => f.id === x.id)) { shift += imgDur - x.dur; x.dur = imgDur; }
+        });
+      });
+    }
+    return r;
+  };
+
+  /* ---------- projects library (browser storage) ---------- */
+  let projects = get(LS.projects, []);
+  if (!Array.isArray(projects)) projects = [];
+  let currentId = get(LS.current, null);
+  let loading = false;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  function snapshotProject() { return clone(S.project); }
+  function saveCurrent(silent) {
+    if (loading) return;
+    let e = projects.find((p) => p.id === currentId);
+    if (!e) { e = { id: VE.uid('proj'), name: S.project.title || 'Untitled Project', updated: Date.now(), project: snapshotProject() }; projects.unshift(e); currentId = e.id; }
+    e.name = S.project.title || e.name; e.updated = Date.now(); e.project = snapshotProject();
+    set(LS.projects, projects); set(LS.current, currentId); ST.save();
+    renderProjects();
+    if (!silent) VE.toast(T('Project saved in this browser', 'انحفظ المشروع في المتصفح'));
+  }
+  const saveSoon = VE.debounce(() => saveCurrent(true), 900);
+  function loadProjectData(data, id) {
+    loading = true;
+    const p = clone(data || {});
+    S.project = {
+      title: p.title || 'Untitled Project', aspect: ST.ASPECTS[p.aspect] ? p.aspect : '16:9',
+      media: Array.isArray(p.media) ? p.media : [],
+      clips: (Array.isArray(p.clips) ? p.clips : []).map((c) => ST.makeClip(c.track || 'video', c)),
+      layers: VE.clamp(+p.layers || 1, 1, ST.MAX_LAYERS),
+      markers: Array.isArray(p.markers) ? p.markers : [],
+    };
+    if (id) currentId = id;
+    S.selection = null; S.playhead = 0; if (ST.clearHistory) ST.clearHistory();
+    VE.media.prepareAll();
+    VE.bus.emit('media'); VE.bus.emit('project'); VE.bus.emit('selection'); VE.bus.emit('playhead');
+    if ($('projTitle')) $('projTitle').value = S.project.title;
+    ST.save(); set(LS.current, currentId);
+    loading = false; renderProjects(); renderMarkers();
+    if (VE.playback) VE.playback.requestRender();
+  }
+  function newProject() {
+    saveCurrent(true);
+    const e = { id: VE.uid('proj'), name: T('Untitled Project', 'مشروع بدون اسم'), updated: Date.now(), project: { title: T('Untitled Project', 'مشروع بدون اسم'), aspect: S.project.aspect, media: [], clips: [], layers: 1, markers: [] } };
+    projects.unshift(e); set(LS.projects, projects);
+    loadProjectData(e.project, e.id); openProjects(true);
+    VE.toast(T('New project created', 'انشأ مشروع جديد'));
+  }
+  function openProject(id) {
+    if (id === currentId) { openProjects(false); return; }
+    saveCurrent(true);
+    const e = projects.find((p) => p.id === id); if (!e) return;
+    loadProjectData(e.project, e.id); openProjects(false);
+    VE.toast(T('Opened: ', 'فتح: ') + e.name);
+  }
+  function renameProject(id) {
+    const e = projects.find((p) => p.id === id); if (!e) return;
+    const name = prompt(T('Project name', 'اسم المشروع'), e.name);
+    if (!name || !name.trim()) return;
+    e.name = name.trim().slice(0, 80); e.updated = Date.now();
+    if (id === currentId) { S.project.title = e.name; if ($('projTitle')) $('projTitle').value = e.name; e.project = snapshotProject(); }
+    set(LS.projects, projects); renderProjects();
+  }
+  function deleteProject(id) {
+    const e = projects.find((p) => p.id === id); if (!e) return;
+    if (!confirm(T('Delete project “', 'حذف مشروع «') + e.name + T('” from this browser?', '» من هذا المتصفح؟'))) return;
+    projects = projects.filter((p) => p.id !== id); set(LS.projects, projects);
+    if (id === currentId) {
+      if (projects.length) loadProjectData(projects[0].project, projects[0].id);
+      else { currentId = null; loadProjectData({ title: 'Untitled Project', aspect: '16:9', media: [], clips: [], layers: 1, markers: [] }, null); saveCurrent(true); }
+    }
+    renderProjects();
+  }
+
+  /* ---------- project export / import with media blobs ---------- */
+  function idb(mode, fn) {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('ves-media', 1);
+      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('blobs')) r.result.createObjectStore('blobs'); };
+      r.onerror = () => rej(r.error);
+      r.onsuccess = () => {
+        const tx = r.result.transaction('blobs', mode), req = fn(tx.objectStore('blobs'));
+        req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error);
+      };
+    });
+  }
+  const blobToB64 = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(blob); });
+  const b64ToBlob = (b64, type) => { const bin = atob(b64), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); return new Blob([arr], { type: type || 'application/octet-stream' }); };
+  function download(name, blob) { const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+  async function exportProject() {
+    saveCurrent(true);
+    const media = [];
+    for (const m of S.project.media) {
+      if (m.gen) { media.push({ meta: m, gen: m.gen }); continue; }
+      try { const blob = await idb('readonly', (s) => s.get(m.id)); if (blob) media.push({ meta: m, type: blob.type, b64: await blobToB64(blob) }); else media.push({ meta: m, missing: true }); }
+      catch (e) { media.push({ meta: m, missing: true }); }
+    }
+    const data = { app: 'AORM Cut', version: 2, exportedAt: new Date().toISOString(), project: snapshotProject(), media };
+    download((S.project.title || 'aorm-project').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '.aorm.json', new Blob([JSON.stringify(data)], { type: 'application/json' }));
+    VE.toast(T('Project backup downloaded', 'نزلت نسخة المشروع الاحتياطية'));
+  }
+  async function importProjectFile(file) {
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || data.app !== 'AORM Cut' || !data.project) throw new Error('bad file');
+      for (const item of data.media || []) {
+        if (item.b64 && item.meta && item.meta.id) { try { await idb('readwrite', (s) => s.put(b64ToBlob(item.b64, item.type), item.meta.id)); } catch (e) { /* quota */ } }
+      }
+      saveCurrent(true);
+      const e = { id: VE.uid('proj'), name: data.project.title || file.name, updated: Date.now(), project: data.project };
+      projects.unshift(e); set(LS.projects, projects);
+      loadProjectData(e.project, e.id);
+      VE.toast(T('Project imported', 'استُورد المشروع'));
+    } catch (err) { VE.toast(T('Could not import that project file', 'تعذّر استيراد ملف المشروع'), 'warn'); }
+  }
+
+  /* ---------- captions SRT ---------- */
+  const srtTime = (t) => { const ms = Math.round((t % 1) * 1000), s = Math.floor(t); const p = (n, l) => String(n).padStart(l || 2, '0'); return p(Math.floor(s / 3600)) + ':' + p(Math.floor(s / 60) % 60) + ':' + p(s % 60) + ',' + p(ms, 3); };
+  function exportSRT() {
+    const caps = S.project.clips.filter((c) => c.track === 'text').sort((a, b) => a.start - b.start);
+    if (!caps.length) { VE.toast(T('No text/caption clips to export', 'لا توجد نصوص لتصديرها'), 'warn'); return; }
+    const txt = caps.map((c, i) => (i + 1) + '\n' + srtTime(c.start) + ' --> ' + srtTime(c.start + c.dur) + '\n' + (c.text ? c.text.content : '') + '\n').join('\n');
+    download('captions.srt', new Blob([txt], { type: 'text/plain;charset=utf-8' }));
+  }
+  async function importSRT(file) {
+    const txt = await file.text();
+    const parse = (s) => { const m = /(\d+):(\d+):(\d+)[,.](\d+)/.exec(s); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4]) / 1000 : 0; };
+    const blocks = txt.replace(/\r/g, '').split(/\n\n+/); let n = 0;
+    const d = ST.dims();
+    ST.mutate((p) => {
+      blocks.forEach((b) => {
+        const lines = b.split('\n').filter((x) => x.trim());
+        const ti = lines.findIndex((x) => x.includes('-->')); if (ti < 0) return;
+        const [a, bb] = lines[ti].split('-->'), start = parse(a), end = parse(bb);
+        const content = lines.slice(ti + 1).join('\n').replace(/<[^>]+>/g, ''); if (!content) return;
+        p.clips.push(ST.makeClip('text', { start: VE.round(start, 3), dur: Math.max(0.4, VE.round(end - start, 3)), y: Math.round(d.h * 0.38), text: { content, font: lang === 'ar' ? 'arabic' : 'sans', size: 42, weight: 600, bg: true } }));
+        n++;
+      });
+    });
+    VE.toast(n + T(' captions imported', ' ترجمة استُوردت'));
+  }
+
+  /* ---------- markers ---------- */
+  const markers = () => { if (!Array.isArray(S.project.markers)) S.project.markers = []; return S.project.markers; };
+  function addMarker() {
+    const t = VE.round(S.playhead, 3);
+    markers().push({ id: VE.uid('mark'), t, label: T('Marker ', 'علامة ') + (markers().length + 1) });
+    markers().sort((a, b) => a.t - b.t); ST.saveSoon(); saveSoon(); renderMarkers();
+    VE.toast(T('Marker at ', 'علامة عند ') + VE.fmtDur(t));
+  }
+  function jumpMarker(dir) {
+    const list = markers(); if (!list.length) { VE.toast(T('No markers yet — press G', 'لا علامات بعد — اضغط G'), 'warn'); return; }
+    const t = S.playhead, m = dir > 0 ? list.find((x) => x.t > t + 0.01) : [...list].reverse().find((x) => x.t < t - 0.01);
+    if (m) VE.playback.seek(m.t);
+  }
+
+  /* ---------- audio normalize ---------- */
+  function normalizeAudio() {
+    let n = 0;
+    ST.mutate((p) => {
+      p.clips.forEach((c) => {
+        const m = p.media.find((mm) => mm.id === c.mediaId); if (!m || m.kind === 'image' || c.track === 'text') return;
+        const rt = VE.media.runtime[m.id]; if (!rt || !rt.peaks) return;
+        let peak = 0; rt.peaks.forEach((v) => { if (v > peak) peak = v; });
+        if (peak > 0.01) { c.volume = VE.clamp(Math.round(0.89 / peak * 100), 10, 200); c.mute = false; n++; }
+      });
+    });
+    VE.toast(n ? T('Normalized ', 'طُبّع صوت ') + n + T(' clips', ' مقاطع') : T('No audio peaks available yet', 'لا توجد قمم صوتية بعد'), n ? '' : 'warn');
+  }
+
+  /* ---------- templates / export presets / demo ---------- */
+  function applyTemplate(kind) {
+    if (kind === 'reels') { ST.setAspect('9:16'); setSafe('reels'); }
+    if (kind === 'shorts') { ST.setAspect('9:16'); setSafe('shorts'); }
+    if (kind === 'tiktok') { ST.setAspect('9:16'); setSafe('tiktok'); }
+    if (kind === 'youtube') { ST.setAspect('16:9'); setSafe('off'); }
+    if (kind === 'square') { ST.setAspect('1:1'); setSafe('off'); }
+    VE.toast(T('Template applied', 'طُبّق القالب'));
+  }
+  function exportPreset(kind) {
+    const res = $('exRes'), fps = $('exFps'), q = $('exQual');
+    if (kind === 'reels' || kind === 'tiktok' || kind === 'shorts') { ST.setAspect('9:16'); if (res) res.value = '1080'; if (fps) fps.value = '30'; if (q) q.value = '0.16'; }
+    if (kind === 'youtube') { ST.setAspect('16:9'); if (res) res.value = '1080'; if (fps) fps.value = '30'; if (q) q.value = '0.16'; }
+    if (kind === 'small') { if (res) res.value = '480'; if (fps) fps.value = '24'; if (q) q.value = '0.05'; }
+    VE.exporter.open();
+  }
+  function demoProject() {
+    saveCurrent(true);
+    const media = [
+      { id: 'm_aurora', kind: 'video', name: 'Aurora', gen: 'aurora', duration: 12, width: 960, height: 540, hasAudio: false },
+      { id: 'm_neon', kind: 'video', name: 'Neon Grid', gen: 'neon', duration: 12, width: 960, height: 540, hasAudio: false },
+      { id: 'm_badge', kind: 'image', name: 'Studio Badge', gen: 'badge', duration: 5, width: 600, height: 600 },
+      { id: 'm_beat', kind: 'audio', name: 'Lo-fi Beat', gen: 'beat', duration: 16, hasAudio: true },
+    ];
+    const mk = ST.makeClip;
+    const proj = { title: T('Demo Project', 'مشروع تجريبي'), aspect: '16:9', media, layers: 1, markers: [{ id: VE.uid('mark'), t: 6, label: T('Second scene', 'المشهد الثاني') }], clips: [
+      mk('video', { mediaId: 'm_aurora', start: 0, dur: 6, fit: 'fill' }),
+      mk('video', { mediaId: 'm_neon', start: 6, dur: 6, fit: 'fill' }),
+      mk('video', { mediaId: 'm_badge', start: 12, dur: 3, scale: 70, fadeIn: 0.5, fadeOut: 0.8 }),
+      mk('text', { start: 0.6, dur: 4.2, fadeIn: 0.6, fadeOut: 0.6, text: { content: lang === 'ar' ? 'جرّب AORM Cut' : 'Try AORM Cut', font: lang === 'ar' ? 'arabic' : 'sans', size: 96, weight: 800 } }),
+      mk('audio', { mediaId: 'm_beat', start: 0, dur: 12, volume: 80, fadeOut: 1.5 }),
+    ] };
+    const e = { id: VE.uid('proj'), name: proj.title, updated: Date.now(), project: proj };
+    projects.unshift(e); set(LS.projects, projects);
+    loadProjectData(proj, e.id); openTools(false);
+    VE.toast(T('Demo loaded — press Space to play', 'حُمّل التجريبي — اضغط مسافة للتشغيل'));
+  }
+
+  /* ---------- safe zones ---------- */
+  let safeEl = null;
+  function setSafe(v) { safeZone = v; set(LS.safe, v); drawSafe(); syncTools(); }
+  function drawSafe() {
+    const wrap = $('canvasWrap'); if (!wrap) return;
+    if (!safeEl) { safeEl = h('div', { id: 'aormSafe', 'aria-hidden': 'true' }); wrap.appendChild(safeEl); }
+    if (safeZone === 'off') { safeEl.hidden = true; return; }
+    safeEl.hidden = false;
+    const inset = safeZone === 'tiktok' ? '12% 14% 20% 4%' : safeZone === 'reels' ? '14% 6% 22% 6%' : '10% 6% 18% 6%';
+    safeEl.style.cssText = 'position:absolute;inset:' + inset + ';border:2px dashed rgba(255,210,80,.9);border-radius:10px;pointer-events:none;z-index:6';
+    safeEl.textContent = '';
+    safeEl.appendChild(h('span', { style: { position: 'absolute', top: '4px', insetInlineStart: '8px', color: '#ffd250', fontSize: '11px', fontWeight: '700', textShadow: '0 1px 3px #000' } }, safeZone.toUpperCase() + ' SAFE'));
+  }
+
+  /* ---------- Arabic UI ---------- */
+  const DICT = {
+    'Media': 'الوسائط', 'Edit': 'تعديل', 'Undo': 'تراجع', 'Redo': 'إعادة', 'Export MP4': 'تصدير MP4',
+    'Preview': 'المعاينة', 'Inspector': 'الخصائص', 'Keyboard shortcuts': 'اختصارات الكيبورد',
+    'Clear timeline (new project)': 'مسح الخط الزمني (مشروع جديد)', 'Privacy': 'الخصوصية',
+    'Add video, image or audio': 'أضف فيديو أو صورة أو صوت', 'or just drop your files anywhere on this page': 'أو اسحب ملفاتك لأي مكان بالصفحة',
+    'Text': 'نص', 'Filters': 'فلاتر', 'No clip selected': 'لا مقطع محدد', 'Shortcuts': 'الاختصارات', 'All shortcuts': 'كل الاختصارات',
+    'Transform': 'التحويل', 'Speed': 'السرعة', 'Audio': 'الصوت', 'Fade': 'التلاشي', 'Color & Filters': 'الألوان والفلاتر',
+    'Position X': 'الموضع X', 'Position Y': 'الموضع Y', 'Scale': 'الحجم', 'Rotation': 'الدوران', 'Opacity': 'الشفافية',
+    'Volume': 'مستوى الصوت', 'Mute': 'كتم', 'Fade in': 'ظهور تدريجي', 'Fade out': 'اختفاء تدريجي',
+    'Font': 'الخط', 'Size': 'الحجم', 'Weight': 'السماكة', 'Color': 'اللون', 'Background': 'خلفية', 'Shadow': 'ظل', 'Box color': 'لون الصندوق',
+    'Reset': 'إعادة ضبط', 'Aspect': 'المقاس', 'Canvas': 'اللوحة', 'Clips': 'المقاطع', 'Length': 'المدة',
+    'File name': 'اسم الملف', 'Resolution': 'الدقة', 'Frame rate': 'الإطارات', 'Quality': 'الجودة',
+    'Cancel': 'إلغاء', 'Start Export': 'ابدأ التصدير', 'Download MP4': 'تنزيل MP4',
+    'Add layer': 'أضف طبقة', 'Video / Image': 'فيديو / صورة', 'Rotate your phone': 'دوّر جوالك',
+  };
+  const REV = {}; Object.keys(DICT).forEach((k) => { REV[DICT[k]] = k; });
+  function translateTree(root) {
+    const map = lang === 'ar' ? DICT : REV;
+    const walker = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        const p = n.parentElement;
+        if (!p || p.closest('input,textarea,select,canvas,.clip-label,#projTitle,.m-name,#aormTools,#aormProjects')) return NodeFilter.FILTER_REJECT;
+        return map[n.textContent.trim()] ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      },
+    });
+    const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((n) => { const k = n.textContent.trim(); n.textContent = n.textContent.replace(k, map[k]); });
+  }
+  function setLang(v) {
+    lang = v === 'ar' ? 'ar' : 'en'; set(LS.lang, lang);
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    translateTree(document.body);
+    buildChrome(); renderProjects(); renderMarkers(); syncTools();
+  }
+
+  /* ---------- chrome: buttons, projects side panel, tools panel ---------- */
+  let projPanel, toolsPanel, backdrop;
+  function openProjects(open) {
+    if (!projPanel) return;
+    const will = open == null ? !projPanel.classList.contains('open') : !!open;
+    projPanel.classList.toggle('open', will);
+    projPanel.setAttribute('aria-hidden', String(!will));
+    backdrop.classList.toggle('show', will || toolsPanel.classList.contains('open'));
+    if (will) renderProjects();
+  }
+  function openTools(open) {
+    if (!toolsPanel) return;
+    const will = open == null ? !toolsPanel.classList.contains('open') : !!open;
+    toolsPanel.classList.toggle('open', will);
+    toolsPanel.setAttribute('aria-hidden', String(!will));
+    backdrop.classList.toggle('show', will || projPanel.classList.contains('open'));
+    if (will) syncTools();
+  }
+  function renderProjects() {
+    const list = $('aormProjList'); if (!list) return;
+    list.textContent = '';
+    if (!projects.length) list.appendChild(h('p', { class: 'aorm-hint' }, T('No saved projects yet.', 'لا مشاريع محفوظة بعد.')));
+    projects.slice().sort((a, b) => b.updated - a.updated).forEach((e) => {
+      const row = h('div', { class: 'aorm-proj' + (e.id === currentId ? ' current' : '') },
+        h('button', { class: 'aorm-proj-main', onclick: () => openProject(e.id), 'aria-label': T('Open ', 'افتح ') + e.name },
+          h('b', {}, e.name),
+          h('small', {}, new Date(e.updated).toLocaleString(lang === 'ar' ? 'ar-SA' : 'en-GB') + ' · ' + ((e.project && e.project.clips) ? e.project.clips.length : 0) + T(' clips', ' مقطع') + (e.id === currentId ? T(' · current', ' · الحالي') : ''))),
+        h('button', { class: 'mini', title: T('Rename', 'إعادة تسمية'), 'aria-label': T('Rename ', 'إعادة تسمية ') + e.name, onclick: () => renameProject(e.id) }, '✎'),
+        h('button', { class: 'mini', title: T('Delete', 'حذف'), 'aria-label': T('Delete ', 'حذف ') + e.name, onclick: () => deleteProject(e.id) }, '✕'));
+      list.appendChild(row);
+    });
+  }
+  function renderMarkers() {
+    const host = $('aormMarkers'); if (!host) return;
+    host.textContent = '';
+    markers().forEach((m) => {
+      host.appendChild(h('span', { class: 'aorm-chip' },
+        h('button', { onclick: () => VE.playback.seek(m.t), title: m.label }, '◆ ' + VE.fmtDur(m.t)),
+        h('button', { 'aria-label': T('Delete marker', 'حذف العلامة'), onclick: () => { S.project.markers = markers().filter((x) => x.id !== m.id); ST.saveSoon(); saveSoon(); renderMarkers(); } }, '✕')));
+    });
+  }
+  let toolsRefs = {};
+  function syncTools() {
+    if (!toolsRefs.ripple) return;
+    toolsRefs.ripple.checked = ripple;
+    toolsRefs.imgDur.value = imgDur;
+    const c = ST.getClip(S.selection);
+    toolsRefs.selInfo.textContent = c && isImageClip(c)
+      ? T('Selected image: ', 'الصورة المحددة: ') + VE.round(c.dur, 2) + 's'
+      : T('Select an image clip to set its own duration.', 'حدّد مقطع صورة لضبط مدته لحاله.');
+    if (c && isImageClip(c)) toolsRefs.oneDur.value = VE.round(c.dur, 2);
+    toolsRefs.safe.value = safeZone;
+    renderMarkers();
+  }
+  function section(title, ...kids) { return h('div', { class: 'aorm-sec' }, h('h3', {}, title), kids); }
+  function buildChrome() {
+    document.querySelectorAll('.aorm-chrome').forEach((e) => e.remove());
+    const style = h('style', { class: 'aorm-chrome' }, `
+      #aormBackdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .28s ease;z-index:70}
+      #aormBackdrop.show{opacity:1;pointer-events:auto}
+      .aorm-side{position:fixed;top:0;bottom:0;width:min(340px,88vw);background:var(--panel,#0f0f11);color:var(--text,#ececef);z-index:80;box-shadow:0 0 40px rgba(0,0,0,.6);display:flex;flex-direction:column;transition:transform .3s cubic-bezier(.22,.9,.3,1);will-change:transform}
+      #aormProjects{inset-inline-start:0;transform:translateX(-105%)} [dir=rtl] #aormProjects{transform:translateX(105%)}
+      #aormTools{inset-inline-end:0;transform:translateX(105%)} [dir=rtl] #aormTools{transform:translateX(-105%)}
+      .aorm-side.open{transform:none!important}
+      .aorm-head{display:flex;align-items:center;justify-content:space-between;padding:14px;border-bottom:1px solid var(--line,#232327)}
+      .aorm-head h2{margin:0;font-size:16px}
+      .aorm-body{overflow:auto;padding:14px;display:grid;gap:16px;align-content:start}
+      .aorm-sec{display:grid;gap:9px}.aorm-sec h3{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#8f8f98)}
+      .aorm-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+      .aorm-row input[type=number]{width:82px;background:var(--panel2,#161618);border:1px solid var(--line2,#35353b);border-radius:7px;padding:7px}
+      .aorm-row select{background:var(--panel2,#161618);border:1px solid var(--line2,#35353b);border-radius:7px;padding:7px}
+      .aorm-hint{color:var(--muted,#8f8f98);margin:0;line-height:1.6}
+      .aorm-proj{display:flex;gap:6px;align-items:stretch;border:1px solid var(--line,#232327);border-radius:10px;padding:8px}
+      .aorm-proj.current{border-color:var(--accent,#f1f1f3)}
+      .aorm-proj-main{flex:1;text-align:start;background:none;border:0;display:grid;gap:3px;min-width:0}
+      .aorm-proj-main b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .aorm-proj-main small{color:var(--muted,#8f8f98)}
+      .aorm-chip{display:inline-flex;gap:2px;align-items:center;border:1px solid var(--line2,#35353b);border-radius:999px;padding:2px 6px}
+      .aorm-chip button{background:none;border:0;color:inherit;cursor:pointer}
+      @media (prefers-reduced-motion:reduce){.aorm-side,#aormBackdrop{transition:none}}
+      @media (orientation:portrait) and (pointer:coarse) and (max-width:900px){#rotateMsg{display:none!important}#app{display:grid!important}}
+    `);
+    document.head.appendChild(style);
+
+    const right = document.querySelector('.tb-right');
+    const btnProj = h('button', { class: 'icon-btn aorm-chrome', id: 'btnProjects', 'aria-label': T('Projects', 'المشاريع'), title: T('Projects (Ctrl+O)', 'المشاريع (Ctrl+O)'), onclick: () => openProjects() }, '☰ ', h('span', { class: 'lbl' }, T('Projects', 'المشاريع')));
+    const btnTools = h('button', { class: 'icon-btn aorm-chrome', id: 'btnTools', 'aria-label': T('Tools', 'الأدوات'), title: T('Tools', 'الأدوات'), onclick: () => openTools() }, '⚙ ', h('span', { class: 'lbl' }, T('Tools', 'الأدوات')));
+    const btnLang = h('button', { class: 'icon-btn aorm-chrome', id: 'btnLang', 'aria-label': 'Language / اللغة', onclick: () => setLang(lang === 'ar' ? 'en' : 'ar') }, lang === 'ar' ? 'EN' : 'عربي');
+    if (right) { right.insertBefore(btnLang, right.firstChild); right.insertBefore(btnTools, right.firstChild); right.insertBefore(btnProj, right.firstChild); }
+
+    backdrop = h('div', { id: 'aormBackdrop', class: 'aorm-chrome', onclick: () => { openProjects(false); openTools(false); } });
+    document.body.appendChild(backdrop);
+
+    projPanel = h('aside', { id: 'aormProjects', class: 'aorm-side aorm-chrome', 'aria-label': T('Saved projects', 'المشاريع المحفوظة'), 'aria-hidden': 'true' },
+      h('div', { class: 'aorm-head' }, h('h2', {}, T('Projects', 'المشاريع')), h('button', { class: 'icon-btn', 'aria-label': T('Close', 'إغلاق'), onclick: () => openProjects(false) }, '✕')),
+      h('div', { class: 'aorm-body' },
+        h('div', { class: 'aorm-row' },
+          h('button', { class: 'btn-primary', onclick: newProject }, T('+ New project', '+ مشروع جديد')),
+          h('button', { class: 'btn', onclick: () => saveCurrent(false) }, T('Save now', 'احفظ الآن'))),
+        h('p', { class: 'aorm-hint' }, T('Projects auto-save in this browser. Media stays on this device.', 'المشاريع تنحفظ تلقائيًا في هذا المتصفح، والوسائط تبقى على جهازك.')),
+        h('div', { id: 'aormProjList', style: { display: 'grid', gap: '8px' } }),
+        section(T('Backup', 'نسخة احتياطية'),
+          h('div', { class: 'aorm-row' },
+            h('button', { class: 'btn', onclick: exportProject }, T('Export project file', 'تصدير ملف المشروع')),
+            h('label', { class: 'btn', style: { cursor: 'pointer' } }, T('Import project', 'استيراد مشروع'),
+              h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: (e) => { if (e.target.files[0]) importProjectFile(e.target.files[0]); e.target.value = ''; } }))))));
+    document.body.appendChild(projPanel);
+
+    const oneDur = h('input', { type: 'number', min: '0.2', max: '120', step: '0.1', value: imgDur, 'aria-label': T('Selected image duration seconds', 'مدة الصورة المحددة بالثواني') });
+    const allDur = h('input', { type: 'number', min: '0.2', max: '120', step: '0.1', value: imgDur, 'aria-label': T('All images duration seconds', 'مدة كل الصور بالثواني') });
+    const selInfo = h('p', { class: 'aorm-hint' });
+    const rippleBox = h('input', { type: 'checkbox', checked: ripple, onchange: (e) => setRipple(e.target.checked), 'aria-label': T('Ripple close gap', 'إغلاق الفراغ تلقائيًا') });
+    const safeSel = h('select', { 'aria-label': T('Safe zone', 'منطقة الأمان'), onchange: (e) => setSafe(e.target.value) },
+      [['off', T('Off', 'بدون')], ['reels', 'Reels'], ['tiktok', 'TikTok'], ['shorts', 'Shorts']].map(([v, t]) => h('option', { value: v }, t)));
+    safeSel.value = safeZone;
+    toolsRefs = { ripple: rippleBox, imgDur: allDur, oneDur, selInfo, safe: safeSel };
+
+    toolsPanel = h('aside', { id: 'aormTools', class: 'aorm-side aorm-chrome', 'aria-label': T('Tools', 'الأدوات'), 'aria-hidden': 'true' },
+      h('div', { class: 'aorm-head' }, h('h2', {}, T('Tools', 'الأدوات')), h('button', { class: 'icon-btn', 'aria-label': T('Close', 'إغلاق'), onclick: () => openTools(false) }, '✕')),
+      h('div', { class: 'aorm-body' },
+        section(T('Image durations', 'مدة الصور'), selInfo,
+          h('div', { class: 'aorm-row' }, oneDur, h('span', {}, 's'), h('button', { class: 'btn', onclick: () => setImageDuration(S.selection, oneDur.value) }, T('Apply to selected', 'طبّق على المحددة'))),
+          h('div', { class: 'aorm-row' }, allDur, h('span', {}, 's'), h('button', { class: 'btn-primary', onclick: () => setAllImageDurations(allDur.value) }, T('Apply to all images', 'طبّق على كل الصور'))),
+          h('p', { class: 'aorm-hint' }, T('This also becomes the default for newly added images.', 'وتصير هي المدة الافتراضية للصور الجديدة.'))),
+        section(T('Timeline', 'الخط الزمني'),
+          h('label', { class: 'aorm-row', style: { cursor: 'pointer' } }, rippleBox, h('span', {}, T('Close the gap automatically after cut/delete/trim (R)', 'إغلاق الفراغ تلقائيًا بعد القص/الحذف/التقليم (R)'))),
+          h('div', { class: 'aorm-row' }, h('button', { class: 'btn', onclick: addMarker }, T('◆ Add marker (G)', '◆ أضف علامة (G)'))),
+          h('div', { id: 'aormMarkers', class: 'aorm-row' })),
+        section(T('Captions', 'الترجمة'),
+          h('div', { class: 'aorm-row' },
+            h('label', { class: 'btn', style: { cursor: 'pointer' } }, T('Import SRT', 'استيراد SRT'),
+              h('input', { type: 'file', accept: '.srt,text/plain', hidden: true, onchange: (e) => { if (e.target.files[0]) importSRT(e.target.files[0]); e.target.value = ''; } })),
+            h('button', { class: 'btn', onclick: exportSRT }, T('Export SRT', 'تصدير SRT')))),
+        section(T('Templates & safe zones', 'القوالب ومناطق الأمان'),
+          h('div', { class: 'aorm-row' }, ['reels', 'tiktok', 'shorts', 'youtube', 'square'].map((k) => h('button', { class: 'btn', onclick: () => applyTemplate(k) }, k[0].toUpperCase() + k.slice(1)))),
+          h('div', { class: 'aorm-row' }, h('span', {}, T('Safe zone', 'منطقة الأمان')), safeSel)),
+        section(T('Export presets', 'إعدادات تصدير جاهزة'),
+          h('div', { class: 'aorm-row' },
+            h('button', { class: 'btn', onclick: () => exportPreset('reels') }, 'Reels 1080p'),
+            h('button', { class: 'btn', onclick: () => exportPreset('youtube') }, 'YouTube 1080p'),
+            h('button', { class: 'btn', onclick: () => exportPreset('small') }, T('Small file', 'ملف صغير')))),
+        section(T('Audio', 'الصوت'),
+          h('button', { class: 'btn', onclick: normalizeAudio }, T('Normalize clip volumes', 'تطبيع مستوى صوت المقاطع'))),
+        section(T('Start', 'البداية'),
+          h('button', { class: 'btn', onclick: demoProject }, T('Load demo project', 'حمّل مشروعًا تجريبيًا')),
+          h('button', { class: 'btn', onclick: () => VE.keys.open() }, T('Keyboard shortcuts (?)', 'اختصارات الكيبورد (?)')))));
+    document.body.appendChild(toolsPanel);
+    drawSafe(); renderProjects(); renderMarkers();
+  }
+
+  /* onboarding hint in empty state */
+  function onboarding() {
+    const host = $('emptyState'); if (!host || $('aormDemoBtn')) return;
+    const b = h('button', { id: 'aormDemoBtn', class: 'btn', onclick: demoProject }, T('Or try the demo project', 'أو جرّب المشروع التجريبي'));
+    host.appendChild(b);
+    host.appendChild(h('p', { class: 'aorm-hint' }, T('Tip: add several images, then Tools → set every image duration at once.', 'تلميح: أضف عدة صور، ثم الأدوات ← اضبط مدة كل الصور مرة وحدة.')));
+  }
+
+  /* Arabic font option in inspector font select */
+  const mo = new MutationObserver(() => {
+    document.querySelectorAll('select').forEach((sel) => {
+      const vals = [...sel.options].map((o) => o.value);
+      if (vals.includes('sans') && vals.includes('serif') && !vals.includes('arabic')) {
+        sel.appendChild(h('option', { value: 'arabic' }, T('Arabic', 'عربي')));
+        const c = ST.getClip(S.selection);
+        if (c && c.text && c.text.font === 'arabic') sel.value = 'arabic';
+      }
+    });
+    if (lang === 'ar') translateTree(document.body);
+  });
+
+  function init() {
+    if (!projects.length || !projects.some((p) => p.id === currentId)) {
+      const e = { id: VE.uid('proj'), name: S.project.title || 'Untitled Project', updated: Date.now(), project: snapshotProject() };
+      projects.unshift(e); currentId = e.id; set(LS.projects, projects); set(LS.current, currentId);
+    }
+    if (!Array.isArray(S.project.markers)) S.project.markers = [];
+    buildChrome(); onboarding();
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    if (lang === 'ar') translateTree(document.body);
+    mo.observe(document.body, { childList: true, subtree: true });
+    VE.bus.on('project', () => { saveSoon(); syncTools(); });
+    VE.bus.on('media', saveSoon);
+    VE.bus.on('selection', syncTools);
+    const title = $('projTitle');
+    if (title) title.addEventListener('input', saveSoon);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { openProjects(false); openTools(false); }
+    });
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register('sw.js').catch(() => { /* offline support optional */ });
+    }
+    drawSafe();
+    window.addEventListener('resize', drawSafe);
+  }
+
+  VE.enhance = {
+    init, openProjects, openTools, setLang, toggleLang: () => setLang(lang === 'ar' ? 'en' : 'ar'),
+    setRipple, toggleRipple: () => setRipple(!ripple),
+    setImageDuration, setAllImageDurations, promptAllImages: () => { openTools(true); },
+    addMarker, jumpMarker, normalizeAudio, exportProject, demoProject,
+    setSafe, cycleSafe: () => setSafe(safeZone === 'off' ? 'reels' : safeZone === 'reels' ? 'tiktok' : safeZone === 'tiktok' ? 'shorts' : 'off'),
+    saveProject: () => saveCurrent(false), newProject,
+    get lang() { return lang; }, get ripple() { return ripple; },
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
 </body>

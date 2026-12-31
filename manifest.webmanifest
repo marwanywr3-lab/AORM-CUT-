@@ -1,1 +1,31 @@
-{"name":"AORM Cut","short_name":"AORM Cut","start_url":"./index.html","display":"standalone","orientation":"landscape","background_color":"#070708","theme_color":"#070708","icons":[{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"},{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}
+{
+ "name": "AORM Cut",
+ "short_name": "AORM Cut",
+ "start_url": "./index.html",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#070708",
+ "theme_color": "#070708",
+ "icons": [
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ],
+ "description": "Browser video editor. Files stay on your device.",
+ "lang": "en",
+ "dir": "ltr",
+ "scope": "./"
+}

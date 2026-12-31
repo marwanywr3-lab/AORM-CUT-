@@ -1,1 +1,1 @@
-{"name":"video-editor-studio","version":"1.0.0","private":true,"scripts":{"start":"npx serve ."}}
+{"name": "aorm-cut", "version": "2.0.0", "private": true, "description": "AORM Cut — browser video editor (single-file index.html, no build step)", "scripts": {"start": "python3 -m http.server 8000", "check": "node tools/check.mjs", "test": "node tools/check.mjs"}}
